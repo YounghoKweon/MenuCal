@@ -76,10 +76,8 @@ struct UpcomingEventsView: View {
             ForEach(Array(rows)) { ev in
                 HStack(spacing: 6) {
                     Circle().fill(ev.color.opacity(0.6)).frame(width: 5, height: 5)
-                    Text(relativeDayLabel(ev.start, todayKey: todayKey))
-                        .font(.caption2.weight(.semibold))
+                    EventDateLabel(text: relativeDayLabel(ev.start, todayKey: todayKey))
                         .foregroundStyle(.tertiary)
-                        .frame(width: 44, alignment: .leading)
                     Text(ev.title)
                         .font(.caption)
                         .foregroundStyle(.tertiary) // 지난 일정은 제목도 흐리게
@@ -108,10 +106,8 @@ struct UpcomingEventsView: View {
                 ForEach(Array(rows)) { ev in
                     HStack(spacing: 6) {
                         Circle().fill(ev.color).frame(width: 5, height: 5)
-                        Text(relativeDayLabel(ev.start, todayKey: todayKey))
-                            .font(.caption2.weight(.semibold))
+                        EventDateLabel(text: relativeDayLabel(ev.start, todayKey: todayKey))
                             .foregroundStyle(.secondary)
-                            .frame(width: 44, alignment: .leading)
                         Text(ev.title)
                             .font(.caption)
                             .lineLimit(1)
@@ -144,5 +140,16 @@ struct UpcomingEventsView: View {
         let symbols = ["일", "월", "화", "수", "목", "금", "토"]
         let weekday = symbols[cal.component(.weekday, from: date) - 1]
         return "\(key.month)/\(key.day)(\(weekday))"
+    }
+}
+
+struct EventDateLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .frame(minWidth: 44, alignment: .leading)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }
