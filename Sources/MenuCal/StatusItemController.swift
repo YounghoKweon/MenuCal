@@ -36,7 +36,7 @@ final class PassthroughHostingView<Content: View>: NSHostingView<Content> {
 }
 
 /// 메뉴바 아이템 + 1초 타이머 + 팝오버를 관리하는 컨트롤러.
-final class StatusItemController: NSObject, NSPopoverDelegate {
+final class StatusItemController: NSObject {
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
@@ -48,7 +48,6 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var twoLineHosting: NSHostingView<StatusItemLabel>?
     private var keyMonitor: Any?
     private var timer: Timer?
-    private var lastPopoverClose = Date.distantPast
     private var lastFormat: String
     private var lastFormatLine2: String
     private var lastDay: DayKey
@@ -72,10 +71,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             button.font = .monospacedDigitSystemFont(ofSize: size, weight: .regular)
             button.target = self
             button.action = #selector(togglePopover(_:))
+            button.sendAction(on: .leftMouseDown)
         }
 
         popover.behavior = .transient
-        popover.delegate = self
+        popover.animates = false
         let hosting = NSHostingController(
             rootView: RootView()
                 .environmentObject(ticker)
@@ -139,7 +139,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             eventService.refresh()
         }
 
-        let nudge = nudgeActive(now: now) ? "🔔 " : ""
+        let pendingNudge = nudgeActive(now: now)
+        if pendingNudge && popover.isShown {
+            settings.lastNudgeAckDay = AppSettings.dayString(now)
+        }
+        let nudge = pendingNudge && !popover.isShown ? "🔔 " : ""
         if settings.twoLineMode {
             // 두 줄 모드: 커스텀 SwiftUI 뷰로 렌더 (attributedTitle은 위쪽 정렬돼 버림)
             setTwoLineInstalled(true)
@@ -193,7 +197,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     /// 넛지: 다가오는 이벤트가 있고, 오늘 아직 확인 안 했으면 표시
     private func nudgeActive(now: Date) -> Bool {
-        eventService.hasUpcoming && settings.lastNudgeAckDay != AppSettings.dayString(now)
+        eventService.hasUpcoming(on: now) && settings.lastNudgeAckDay != AppSettings.dayString(now)
     }
 
     @objc private func clockNeedsRealign() {
@@ -238,10 +242,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     @objc private func togglePopover(_ sender: Any?) {
         if popover.isShown {
             popover.performClose(sender)
-        } else if Date().timeIntervalSince(lastPopoverClose) > 0.2 {
-            // transient 팝오버는 mouseDown에 닫히고 mouseUp 액션이 또 열 수 있음 → 재열림 가드
+        } else {
             guard let button = statusItem.button else { return }
-            eventService.refresh() // 열 때 최신 이벤트로
             // 달력이 "열 때 오늘로 복귀" 정책을 적용하도록 알림 (설정에 따라 무시될 수 있음)
             NotificationCenter.default.post(name: .menuCalPopoverDidOpen, object: nil)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -252,14 +254,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
             // 팝오버를 열어 이벤트를 봤으면 넛지 확인 처리 → 다음 자정에 리셋
             if nudgeActive(now: Date()) {
-                settings.lastNudgeAckDay = AppSettings.dayString(Date())
                 tick()
             }
         }
-    }
-
-    func popoverDidClose(_ notification: Notification) {
-        lastPopoverClose = Date()
     }
 }
 

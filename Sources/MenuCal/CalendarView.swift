@@ -178,7 +178,7 @@ struct CalendarView: View {
                 Spacer()
             }
             if dayEvents.isEmpty {
-                if holidayName == nil {
+                if holidayName == nil && eventService.authState != .loading {
                     Text("일정 없음")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
@@ -223,7 +223,7 @@ struct CalendarView: View {
 
     // MARK: - 날짜 계산
 
-    private static func firstOfMonth(_ date: Date) -> Date {
+    static func firstOfMonth(_ date: Date) -> Date {
         cal.dateInterval(of: .month, for: date)?.start ?? date
     }
 

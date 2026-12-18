@@ -27,6 +27,11 @@ struct UpcomingEventsView: View {
             }
 
             switch eventService.authState {
+            case .loading:
+                Text("일정을 불러오는 중…")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+
             case .notDetermined:
                 VStack(alignment: .leading, spacing: 4) {
                     Button("캘린더 연동하기") { eventService.requestAccess() }
